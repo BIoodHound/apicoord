@@ -334,9 +334,24 @@
       "projects/apicoord/src/features/validation/validation.ts"
     ],
     "T010": [
+      "projects/apicoord/reviews/t010-review.md",
+      "projects/apicoord/src/App.tsx",
       "projects/apicoord/src/__tests__/tasks/task_t010/helpers.ts",
       "projects/apicoord/src/__tests__/tasks/task_t010/parse_pipeline.test.ts",
-      "projects/apicoord/src/__tests__/tasks/task_t010/preview_pane.test.tsx"
+      "projects/apicoord/src/__tests__/tasks/task_t010/preview_pane.test.tsx",
+      "projects/apicoord/src/features/editor/editorController.ts",
+      "projects/apicoord/src/features/file/fileActions.ts",
+      "projects/apicoord/src/features/preview/PreviewPane.tsx",
+      "projects/apicoord/src/features/preview/SwaggerView.tsx",
+      "projects/apicoord/src/features/preview/parse.worker.ts",
+      "projects/apicoord/src/features/preview/parseClient.ts",
+      "projects/apicoord/src/features/preview/parseCore.ts",
+      "projects/apicoord/src/styles/global.css"
+    ],
+    "T013": [
+      "projects/apicoord/reviews/T013-review.md",
+      "projects/apicoord/src/__tests__/tasks/task_t013/status_bar.test.tsx",
+      "projects/apicoord/src/components/StatusBar.tsx"
     ]
   }
 }

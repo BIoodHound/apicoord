@@ -1,24 +1,24 @@
-# T010 review: Debounced parse worker + swagger-ui-react preview (attempt 1, merge reconciliation)
+# T010 review: debounced parse worker + swagger preview (attempt 1, merge reconciliation)
 
-**Verdict: accept.** Criteria 5 and 6 are carried forward to the Windows acceptance run. A p95 miss there holds the increment (D3, K008).
+**Verdict: accept.** Criteria 5 (p95 < 250ms, release build) and 6 (big-10k responsiveness) are carried
+forward to the Windows acceptance run (K008). A miss on either one holds the increment.
 
-## What I checked
-- No conflict markers remain anywhere under `src/`.
-- `App.tsx` keeps both sides of the merge: main's DirtyPrompt, window shortcuts and listener bootstrap with the StrictMode-safe unlisten, plus T010's `PreviewPane` in the right split.
-- `fileActions.close()` keeps main's full state reset and adds `resetPreview()`. `applyOpened()` also calls `resetPreview()` before `load()`. Together these stop the previous file's spec from becoming the new file's "last good" render (m1-preview, S012).
-- The `registerShortcuts` guard in `editorController.ts` is a production guard that exists only because of a test fake. I checked whether it masks other coverage: T012's `shortcuts.test.tsx` and `editorController.test.ts` both supply `KeyMod`/`KeyCode`/`addCommand` and press real key codes, so the guarded path is still tested. It does no harm, but the better fix was to add those members to T010's `helpers.ts` fake (see the follow-up below).
+## What I checked myself
+- No conflict markers anywhere in `src/` (I grepped for `<<<<<<<|=======|>>>>>>>`).
+- `editorController.ts`: the T010 wiring survived the merge. `markKeystroke` and the debounced `requestParse` run on every
+  content change. New docs and language switches parse immediately through `notifyLanguage`. `syncParseMarker` mirrors
+  the `stale`/`empty-invalid` status as an `apicoord-parse` marker. Main's `registerShortcuts` and `editorHasTextFocus` are intact.
+- Both branches' reset logic survived. `fileActions.applyOpened` calls `resetPreview()` **before** `editor.load()`.
+  This order matters: `lastShownSeq = seq + 1`, so calling it after load would drop the new file's immediate parse.
+  `close()` calls `clear()`, then `resetPreview()`, which also cancels a pending debounce.
+- `parseClient.ts`: `PARSE_DEBOUNCE_MS = 200`, stale-reply drop (`seq < lastShownSeq`), and hash skip with no `setSpec`. All match §6.2.
+- Stand-in guards (`typeof ed.addCommand`, `typeof setModelMarkers`): the guarded paths are still exercised.
+  The task_t012 shortcuts fake and the task_t011 fakeMonaco implement `addCommand`, and the task_t010 helpers and t011 implement
+  `setModelMarkers`. These guards exist only for stand-ins, which is mild production noise (S013/S030), but they hide no coverage.
 
-## Criteria
-| # | Status | Evidence |
-|---|---|---|
-| 1 | pass | Fake-timer tests: nothing is posted before 200ms, then one post with the latest text; opening a document parses immediately. |
-| 2 | pass | All four Petstore variants (3.0/3.1 × YAML/JSON) parse to the same object; swagger render is tested. |
-| 3 | pass (props) | `supportedSubmitMethods=[]` and `docExpansion='list'` are asserted on a faked swagger. The real-DOM check that "Try it out" is absent belongs in the manual recipe. |
-| 4 | pass | Tests cover all three transitions: empty-invalid (no swagger mounted), stale (last render kept, badge shows line and message), and back to ok. |
-| 5 | carried | Only mark emission is tested. The p95 numbers for Petstore and big-10k come from the release-build harness on Windows. |
-| 6 | carried | The worker, seq-drop and hash-skip are unit-tested; responsiveness itself is manual on Windows. |
-
-## Gaps / follow-ups (non-blocking)
-- QA: add `KeyMod`/`KeyCode`/`addCommand` to the T010 `helpers.ts` Monaco fake. frontend-dev can then remove the fake-only guard, or keep it as a documented no-op.
-- `cargo test` has not run on this host (B3). T010 changes no Rust, so this doesn't affect the verdict.
-- The manual acceptance recipe must include: "Try it out" absent in the real DOM; Close after a stale state leaves the preview empty with no late reply bringing it back; one Ctrl+S → one `save_spec`.
+## Issues (none block the task)
+- The test evidence comes from reports only. The gate shows `cargo not found`, and neither the implementer nor QA pasted real
+  vitest output. I'm accepting because the change touched one comment and the code paths I read are correct.
+- QA's `tests_added` is empty, although the task_t010 tests were QA-authored test-first (S025).
+- QA's criterion 2 and 3 evidence correctly says swagger-ui-react is faked in jsdom. The manual recipe must check
+  the real swagger DOM for all four Petstore variants and confirm there is no "Try it out" button.

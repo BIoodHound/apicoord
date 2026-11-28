@@ -59,6 +59,11 @@ export function StatusBar() {
           </option>
         ))}
       </select>
+      {overridden && (
+        <span className="status-item status-override" title="Language overridden for this session; saved bytes are unchanged">
+          Overridden
+        </span>
+      )}
       {doc && (
         <>
           <span className="status-item">
