@@ -1,7 +1,7 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { exitApp } from '../../ipc/app'
 import { closeDocument, openRecent as ipcOpenRecent, openSpecDialog, saveSpec, saveSpecAs } from '../../ipc/file'
-import { isAppError, type OpenedSpec, type SaveResult } from '../../ipc/types'
+import { isAppError, type MenuEvent, type OpenedSpec, type SaveResult } from '../../ipc/types'
 import { useStore } from '../../state/store'
 import { detectLanguage } from '../editor/language'
 
@@ -35,15 +35,16 @@ export type PromptChoice = 'save' | 'discard' | 'cancel'
 export type DirtyPrompt = (fileName: string) => Promise<PromptChoice>
 
 let editor: EditorBinding | null = null
-// Until the DirtyPrompt modal is wired, refuse to discard edits silently.
-let prompt: DirtyPrompt = async () => 'cancel'
+// Until the DirtyPrompt modal is mounted, refuse to discard edits silently.
+const refuse: DirtyPrompt = async () => 'cancel'
+let prompt: DirtyPrompt = refuse
 
 export function bindEditor(binding: EditorBinding | null): void {
   editor = binding
 }
 
-export function bindDirtyPrompt(p: DirtyPrompt): void {
-  prompt = p
+export function bindDirtyPrompt(p: DirtyPrompt | null): void {
+  prompt = p ?? refuse
 }
 
 function errorMessage(e: unknown): string {
@@ -135,9 +136,24 @@ export const fileActions: FileActions = {
   saveAs: () => doSave(true),
   async close() {
     if (!(await confirmDiscardIfDirty())) return
-    await closeDocument()
+    try {
+      await closeDocument()
+    } catch (e) {
+      useStore.setState({ notice: errorMessage(e) })
+      return
+    }
     editor?.clear()
-    useStore.setState({ doc: null, dirty: false, languageOverridden: false, spec: null, specHash: null, previewStatus: { kind: 'none' }, markerCount: 0 })
+    useStore.setState({
+      doc: null,
+      dirty: false,
+      savedVersionId: 0,
+      languageOverridden: false,
+      spec: null,
+      specHash: null,
+      previewStatus: { kind: 'none' },
+      markerCount: 0,
+      cursor: { line: 1, col: 1 },
+    })
   },
   async exit() {
     if (await confirmDiscardIfDirty()) await exitApp()
@@ -146,4 +162,22 @@ export const fileActions: FileActions = {
     if (await confirmDiscardIfDirty()) await getCurrentWindow().destroy()
   },
   confirmDiscardIfDirty,
+}
+
+/** Routes a native-menu activation (§5.2 `menu://action`) to the matching action. */
+export function dispatchMenuAction(e: MenuEvent): Promise<unknown> {
+  switch (e.action) {
+    case 'open':
+      return fileActions.open()
+    case 'save':
+      return fileActions.save()
+    case 'save-as':
+      return fileActions.saveAs()
+    case 'close':
+      return fileActions.close()
+    case 'recent':
+      return e.path ? fileActions.openRecent(e.path) : Promise.resolve()
+    case 'exit':
+      return fileActions.exit()
+  }
 }

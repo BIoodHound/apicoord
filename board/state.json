@@ -763,11 +763,75 @@
           "Keystroke-to-preview p95 is under 250ms on a release build, and a miss holds the increment",
           "10k-line spec stays responsive during typing"
         ],
-        "status": "todo",
-        "attempts": 0,
+        "status": "in_progress",
+        "attempts": 1,
         "last_issues": [],
         "reviews": [],
-        "ownership_gaps": []
+        "ownership_gaps": [],
+        "checkpoint": {
+          "attempt": 1
+        },
+        "tests_written": true,
+        "test_dir": "projects/apicoord/tests/task_t010",
+        "test_contract": "src/features/preview/parseCore.ts: export function parseText(req: ParseRequest): ParseReply (yaml parseDocument for both languages; syntax error -> {ok:false,line:<1-based error line>,message}; empty/scalar/list root -> ok:false; ok -> {ok:true,json,hash} with hash of JSON.stringify(json)). src/features/preview/parse.worker.ts imported as './parse.worker?worker' (default export Worker constructor; tests mock that id). src/features/preview/parseClient.ts: export function requestParse(getText: () => string, language: 'yaml'|'json', opts?: {immediate?: boolean}): void \u2014 200ms debounce restarted per call, immediate bypasses it; posts {seq,text,language} with increasing seq; on reply: drop if seq < newest shown; ok+same specHash -> previewStatus ok only (spec reference unchanged); ok+new hash -> spec/specHash/lastSeq/previewStatus ok; error -> previewStatus stale{line,message} if spec set else empty-invalid{line,message}. Wiring: editorController content change (onDidChangeModelContent) -> requestParse debounced; new document via fileActions.open/editorBinding.load (and language apply) -> immediate parse. src/features/preview/PreviewPane.tsx: export function PreviewPane() rendering <section aria-label=\"Preview\"> from store only; stale -> text 'Preview is out of date \u2014 line N: <message>' with swagger kept mounted; empty-invalid -> 'Fix the syntax error to see a preview' plus 'line N', no swagger; lazily loads swagger-ui-react (default import) with props spec, supportedSubmitMethods=[], docExpansion='list', tryItOutEnabled not true; after each new-spec commit calls performance.mark('apicoord:commit', {detail:{seq: store.lastSeq}}) exactly once.",
+        "test_plan": [
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "posts one parse 200ms after the last edit, carrying the latest text"
+          },
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "opening a document parses immediately; a Monaco edit parses 200ms later"
+          },
+          {
+            "criterion": 2,
+            "coverage": "automated",
+            "test": "parseText turns all four Petstore variants into the same spec object"
+          },
+          {
+            "criterion": 2,
+            "coverage": "automated",
+            "test": "renders the parsed Petstore spec through swagger-ui-react"
+          },
+          {
+            "criterion": 3,
+            "coverage": "automated",
+            "test": "passes supportedSubmitMethods=[] and docExpansion=\"list\" so Try it out is disabled"
+          },
+          {
+            "criterion": 4,
+            "coverage": "automated",
+            "test": "syntax errors and non-object documents are parse errors with a line"
+          },
+          {
+            "criterion": 4,
+            "coverage": "automated",
+            "test": "error with no spec \u2192 empty-invalid; good \u2192 ok; later error \u2192 stale and the spec is kept"
+          },
+          {
+            "criterion": 4,
+            "coverage": "automated",
+            "test": "stale: last render stays in the DOM and the badge shows line and message until fixed"
+          },
+          {
+            "criterion": 4,
+            "coverage": "automated",
+            "test": "empty-invalid: shows the fix-the-syntax message with the line and mounts no swagger"
+          },
+          {
+            "criterion": 5,
+            "coverage": "manual",
+            "test": "marks apicoord:commit with the seq of the spec that was just committed (automated mark check; p95 measured manually on a Windows release build, Petstore and big-10k)"
+          },
+          {
+            "criterion": 6,
+            "coverage": "manual",
+            "test": "a reply older than the newest shown one is discarded; an unchanged parse hash (comment-only edit) does not replace the spec object (automated; typing echo on big-10k manual)"
+          }
+        ],
+        "test_count": 0
       },
       {
         "id": "T011",
@@ -783,11 +847,86 @@
           "JSON files are validated too",
           "Validation does not break the 200ms preview budget"
         ],
-        "status": "todo",
-        "attempts": 0,
+        "status": "done",
+        "attempts": 1,
         "last_issues": [],
-        "reviews": [],
-        "ownership_gaps": []
+        "reviews": [
+          "projects/apicoord/reviews/T011-attempt1.md"
+        ],
+        "ownership_gaps": [],
+        "tests_written": true,
+        "test_dir": "projects/apicoord/tests/task_t011",
+        "test_contract": "New module src/features/validation/validation.ts exporting: (1) interface ValidationDeps { monaco: Monaco namespace; monacoYaml: { update(opts): unknown } }; (2) installValidation(deps): () => void \u2014 subscribes to editorController.onLanguageApplied and binds the schema for the opened doc's openapiVersion (null\u2192'3.1'), which must be the NEW doc's version even though notifyLanguage fires before fileActions stores the doc; YAML via monacoYaml.update, JSON via monaco.languages.json.jsonDefaults.setDiagnosticsOptions; options {validate:true, enableSchemaRequest:false, schemas:[{uri:'apicoord://schemas/oas-<v>.json', fileMatch:[model.uri.toString()], schema:<JSON.parse(get_schema text)>}]} plus schemaValidation:'error' for JSON; on monaco.editor.onDidChangeMarkers sets store.markerCount = getModelMarkers({resource: model.uri}).length and re-publishes owner 'yaml' markers whose severity != MarkerSeverity.Error as Error via monaco.editor.setModelMarkers(model,'yaml',...) (message/range unchanged); returns an uninstall function; (3) bindSchema(deps, model:{uri}, language:'yaml'|'json', version:'3.0'|'3.1'|null): Promise<void>; (4) resetSchemaCache(): void. Schema text only via invoke('get_schema',{version}) (src/ipc/schema.ts getSchema), parsed once and cached per version; no fetch/XHR; typing must not rebind or re-fetch. EditorPane must call installValidation({monaco, monacoYaml}) with the real Monaco + monacoSetup's monacoYaml.",
+        "test_plan": [
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "opening a YAML 3.1 spec binds the 3.1 schema to the model with validate on and no schema requests"
+          },
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "a 3.0 document binds the 3.0 schema, and a document with no openapi version falls back to 3.1"
+          },
+          {
+            "criterion": 2,
+            "coverage": "automated",
+            "test": "schema problems published by monaco-yaml as warnings end up as Error-severity markers with their message"
+          },
+          {
+            "criterion": 2,
+            "coverage": "automated",
+            "test": "store.markerCount follows the markers Monaco publishes for the open model"
+          },
+          {
+            "criterion": 2,
+            "coverage": "automated",
+            "test": "a parameter with in: body in a 3.1 spec gives a diagnostic with a message on that line"
+          },
+          {
+            "criterion": 3,
+            "coverage": "automated",
+            "test": "valid Petstore 3.1 produces no diagnostics"
+          },
+          {
+            "criterion": 3,
+            "coverage": "automated",
+            "test": "valid Petstore 3.0 produces no diagnostics (no 3.1 version-pattern error on line 1)"
+          },
+          {
+            "criterion": 4,
+            "coverage": "automated",
+            "test": "schemas come only from get_schema, are cached per version, and nothing is fetched over the network"
+          },
+          {
+            "criterion": 5,
+            "coverage": "automated",
+            "test": "opening a JSON spec binds the schema through jsonDefaults.setDiagnosticsOptions"
+          },
+          {
+            "criterion": 5,
+            "coverage": "automated",
+            "test": "overriding YAML \u2192 JSON rebinds the same model URI through the JSON service"
+          },
+          {
+            "criterion": 6,
+            "coverage": "automated",
+            "test": "typing does not rebind the schema or call get_schema again"
+          },
+          {
+            "criterion": 6,
+            "coverage": "manual",
+            "test": "Windows release-build perf harness: ks\u2192commit p95 < 250ms for Petstore and big-10k with validation enabled"
+          }
+        ],
+        "test_count": 0,
+        "assumptions": [
+          "installValidation is called from MonacoEditor.tsx (the lazy chunk EditorPane renders) rather than EditorPane.tsx itself, so Monaco stays out of the initial bundle.",
+          "The open document's openapiVersion is tracked in editorController (set in createModel, cleared in clear()) because listeners fire before fileActions stores the doc; Save As does not change it.",
+          "All non-Error 'yaml' markers, including Info and Hint, are re-published as Error, as the contract says.",
+          "With overlapping bindSchema calls only the newest is applied (a global token), since there is a single open model."
+        ],
+        "disputed_tests": []
       },
       {
         "id": "T012",
@@ -803,11 +942,78 @@
           "Close resets editor and preview",
           "Only open_recent sends a path to the backend"
         ],
-        "status": "todo",
-        "attempts": 0,
+        "status": "done",
+        "attempts": 1,
         "last_issues": [],
-        "reviews": [],
-        "ownership_gaps": []
+        "reviews": [
+          "projects/apicoord/reviews/T012-attempt1.md"
+        ],
+        "ownership_gaps": [],
+        "tests_written": true,
+        "test_dir": "projects/apicoord/tests/task_t012",
+        "test_contract": "<App/> (src/App.tsx) on mount: listen('menu://action') and listen('recent://changed') from @tauri-apps/api/event, getCurrentWindow().onCloseRequested(handler) that calls e.preventDefault() then fileActions.windowClose() (guard then getCurrentWindow().destroy()), invoke('list_recent') -> useStore.recent; unlisten on cleanup. menu://action payload {action:'open'|'save'|'save-as'|'close'|'recent'|'exit', path?} -> fileActions.open/save/saveAs/close/openRecent(path)/exit -> invoke open_spec_dialog / save_spec{text,clean} / save_spec_as{text,clean} / close_document / open_recent{path} / exit_app. recent://changed payload RecentEntry[] -> useStore.recent. Title via getCurrentWindow().setTitle: '<fileName> \u2014 APICoord', '\u2022 ' prefix when store.dirty, 'APICoord' with no doc. Close resets store doc=null, dirty=false, spec=null, specHash=null, previewStatus={kind:'none'}, markerCount=0. Dirty guard: in-webview element role='dialog' containing the file name and buttons named 'Save', 'Don't Save', 'Cancel' (wired via bindDirtyPrompt). not_found from open_recent -> visible notice '<name> no longer exists'. Shortcuts (spike (a) FAIL -> Monaco owner): attachMonaco(monaco, editor) in src/features/editor/editorController.ts registers editor.addCommand (or addAction keybindings) for monaco.KeyMod.CtrlCmd|KeyCode.KeyS -> save, CtrlCmd|Shift|KeyS -> saveAs, CtrlCmd|KeyO -> open, CtrlCmd|KeyW -> close; a window 'keydown' listener handles Ctrl+S/Ctrl+Shift+S/Ctrl+O/Ctrl+W only when !editor.hasTextFocus() and calls preventDefault(); one key press -> exactly one backend command. No invoke other than open_recent carries a path.",
+        "test_plan": [
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "each menu action triggers the matching backend command"
+          },
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "menu Close with a dirty buffer shows Save / Don't Save / Cancel; Cancel keeps the document"
+          },
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "window close is guarded: dirty \u2192 prompt \u2192 Don't Save destroys the window without saving"
+          },
+          {
+            "criterion": 2,
+            "coverage": "automated",
+            "test": "with Monaco focused, Ctrl+S / Ctrl+Shift+S / Ctrl+O / Ctrl+W each fire their command exactly once"
+          },
+          {
+            "criterion": 2,
+            "coverage": "automated",
+            "test": "with focus outside Monaco, one Ctrl+S keydown causes exactly one save_spec and is preventDefault-ed"
+          },
+          {
+            "criterion": 3,
+            "coverage": "automated",
+            "test": "recent list loads from list_recent on start and follows recent://changed"
+          },
+          {
+            "criterion": 3,
+            "coverage": "automated",
+            "test": "missing recent file: notice \"<name> no longer exists\" and the list follows the event"
+          },
+          {
+            "criterion": 4,
+            "coverage": "automated",
+            "test": "title shows \"<name> \u2014 APICoord\", gains \"\u2022 \" when dirty and drops it after save"
+          },
+          {
+            "criterion": 5,
+            "coverage": "automated",
+            "test": "menu Close resets the document, editor state and preview, and the title"
+          },
+          {
+            "criterion": 6,
+            "coverage": "automated",
+            "test": "only open_recent ever sends a path to the backend"
+          }
+        ],
+        "test_count": 0,
+        "assumptions": [
+          "Spike (a) = FAIL (src/spikes/RESULTS.md), so Monaco and the window keydown listener own the shortcuts and the native menu items carry no accelerators. Removing the accelerators on the Rust side is rust-dev's job.",
+          "The native Recent submenu is rebuilt by Rust. The frontend only mirrors the list into store.recent when recent://changed arrives.",
+          "A menu 'recent' action with no path is ignored.",
+          "Shortcuts with no document open still call preventDefault, which suppresses WebView2's defaults; the file actions themselves do nothing without a document (Open still works).",
+          "Holding a shortcut key down does not repeat the action (keydown events with e.repeat are ignored).",
+          "If a second unsaved-changes prompt is requested while one is open, the first is resolved as Cancel."
+        ],
+        "disputed_tests": []
       },
       {
         "id": "T013",
@@ -960,7 +1166,7 @@
         "path": "projects/apicoord/bugs/BUG-006.md"
       }
     ],
-    "cost_usd": 32.4413,
+    "cost_usd": 40.4006,
     "cost_by_phase": {
       "building": {
         "architect-desktop": {
@@ -974,23 +1180,23 @@
           }
         },
         "qa-engineer": {
-          "cost_usd": 6.3094,
-          "calls": 12,
+          "cost_usd": 11.3873,
+          "calls": 17,
           "tokens": {
-            "input": 152,
-            "output": 74100,
-            "cache_read": 3901868,
-            "cache_write": 740782
+            "input": 272,
+            "output": 153537,
+            "cache_read": 8163929,
+            "cache_write": 1131453
           }
         },
         "auditor": {
-          "cost_usd": 3.4557,
-          "calls": 7,
+          "cost_usd": 4.5849,
+          "calls": 9,
           "tokens": {
-            "input": 72,
-            "output": 28398,
-            "cache_read": 1297069,
-            "cache_write": 328002
+            "input": 94,
+            "output": 38123,
+            "cache_read": 1723387,
+            "cache_write": 434031
           }
         },
         "packaging-engineer": {
@@ -1004,13 +1210,13 @@
           }
         },
         "frontend-dev-tauri": {
-          "cost_usd": 5.0846,
-          "calls": 6,
+          "cost_usd": 6.8368,
+          "calls": 8,
           "tokens": {
-            "input": 194,
-            "output": 87009,
-            "cache_read": 5089361,
-            "cache_write": 290522
+            "input": 244,
+            "output": 107962,
+            "cache_read": 6400537,
+            "cache_write": 424303
           }
         },
         "rust-dev": {
@@ -1028,10 +1234,10 @@
     "summary": null,
     "design_notes": null,
     "tokens": {
-      "input": 1084,
-      "output": 551459,
-      "cache_read": 20647332,
-      "cache_write": 2647504
+      "input": 1276,
+      "output": 661574,
+      "cache_read": 26646887,
+      "cache_write": 3277985
     },
     "research": [
       "studio/research/INDEX.md",
