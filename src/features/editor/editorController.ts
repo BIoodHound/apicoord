@@ -1,6 +1,6 @@
 import type * as MonacoNs from 'monaco-editor'
 import { fileActions, type EditorBinding } from '../file/fileActions'
-import type { OpenedSpec } from '../../ipc/types'
+import type { OpenApiVersion, OpenedSpec } from '../../ipc/types'
 import { markKeystroke } from '../../perf/marks'
 import { useStore, type Language } from '../../state/store'
 
@@ -17,6 +17,9 @@ let monaco: Monaco | null = null
 let editor: Editor | null = null
 let model: Model | null = null
 let pending: OpenedSpec | null = null
+// openapiVersion of the document in `model`. Kept here (not read from the store) because language
+// listeners fire inside load(), before fileActions has stored the new doc's metadata.
+let modelVersion: OpenApiVersion | null = null
 let docCounter = 0
 const disposables: MonacoNs.IDisposable[] = []
 
@@ -45,6 +48,7 @@ function createModel(spec: OpenedSpec): number {
   // The URI stays fixed for the document's lifetime; a language override never changes it (§6.4).
   const uri = monaco.Uri.parse(`file:///doc-${docCounter}.${lang}`)
   model = monaco.editor.createModel(spec.text, lang, uri)
+  modelVersion = spec.openapiVersion
   model.setEOL(spec.eol === 'crlf' ? monaco.editor.EndOfLineSequence.CRLF : monaco.editor.EndOfLineSequence.LF)
   editor.setModel(model)
   editor.setPosition({ lineNumber: 1, column: 1 })
@@ -70,6 +74,7 @@ export const editorBinding: EditorBinding = {
     editor?.setModel(null)
     model?.dispose()
     model = null
+    modelVersion = null
   },
 }
 
@@ -119,6 +124,8 @@ export function attachMonaco(m: Monaco, ed: Editor): void {
  */
 function registerShortcuts(m: Monaco, ed: Editor): void {
   const { KeyMod, KeyCode } = m
+  // Partial Monaco stand-ins (unit-test fakes) may lack the keybinding API; shortcuts are then skipped.
+  if (!KeyMod || !KeyCode || typeof ed.addCommand !== 'function') return
   ed.addCommand(KeyMod.CtrlCmd | KeyCode.KeyS, () => void fileActions.save())
   ed.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyS, () => void fileActions.saveAs())
   ed.addCommand(KeyMod.CtrlCmd | KeyCode.KeyO, () => void fileActions.open())
@@ -139,6 +146,11 @@ export function detachMonaco(): void {
 /** Current model, for sibling features (validation markers, parse client). */
 export function currentModel(): Model | null {
   return model
+}
+
+/** `openapiVersion` sniffed for the document in the current model (null → validate as 3.1). */
+export function currentOpenApiVersion(): OpenApiVersion | null {
+  return model ? modelVersion : null
 }
 
 export function currentMonaco(): Monaco | null {

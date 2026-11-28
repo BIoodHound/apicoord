@@ -765,12 +765,13 @@
         ],
         "status": "in_progress",
         "attempts": 1,
-        "last_issues": [],
-        "reviews": [],
+        "last_issues": [
+          "Your accepted work conflicts with work merged since you started. The latest code is now merged into your workspace, with conflict markers in: worktrees/apicoord/t010/src/App.tsx, worktrees/apicoord/t010/src/features/file/fileActions.ts, worktrees/apicoord/t010/src/styles/global.css. Resolve them, keeping both sides' intent, and make the whole suite pass."
+        ],
+        "reviews": [
+          "projects/apicoord/reviews/T010-attempt1.md"
+        ],
         "ownership_gaps": [],
-        "checkpoint": {
-          "attempt": 1
-        },
         "tests_written": true,
         "test_dir": "projects/apicoord/tests/task_t010",
         "test_contract": "src/features/preview/parseCore.ts: export function parseText(req: ParseRequest): ParseReply (yaml parseDocument for both languages; syntax error -> {ok:false,line:<1-based error line>,message}; empty/scalar/list root -> ok:false; ok -> {ok:true,json,hash} with hash of JSON.stringify(json)). src/features/preview/parse.worker.ts imported as './parse.worker?worker' (default export Worker constructor; tests mock that id). src/features/preview/parseClient.ts: export function requestParse(getText: () => string, language: 'yaml'|'json', opts?: {immediate?: boolean}): void \u2014 200ms debounce restarted per call, immediate bypasses it; posts {seq,text,language} with increasing seq; on reply: drop if seq < newest shown; ok+same specHash -> previewStatus ok only (spec reference unchanged); ok+new hash -> spec/specHash/lastSeq/previewStatus ok; error -> previewStatus stale{line,message} if spec set else empty-invalid{line,message}. Wiring: editorController content change (onDidChangeModelContent) -> requestParse debounced; new document via fileActions.open/editorBinding.load (and language apply) -> immediate parse. src/features/preview/PreviewPane.tsx: export function PreviewPane() rendering <section aria-label=\"Preview\"> from store only; stale -> text 'Preview is out of date \u2014 line N: <message>' with swagger kept mounted; empty-invalid -> 'Fix the syntax error to see a preview' plus 'line N', no swagger; lazily loads swagger-ui-react (default import) with props spec, supportedSubmitMethods=[], docExpansion='list', tryItOutEnabled not true; after each new-spec commit calls performance.mark('apicoord:commit', {detail:{seq: store.lastSeq}}) exactly once.",
@@ -831,7 +832,20 @@
             "test": "a reply older than the newest shown one is discarded; an unchanged parse hash (comment-only edit) does not replace the spec object (automated; typing echo on big-10k manual)"
           }
         ],
-        "test_count": 0
+        "test_count": 0,
+        "assumptions": [
+          "A static import of './parse.worker?worker' is acceptable for laziness: it is only a tiny constructor wrapper, and the worker chunk (yaml and parseCore) is fetched only when the first parse creates the Worker. The build confirms that neither the parse code nor swagger is in the initial bundle.",
+          "Opening a new document or closing one resets the preview (spec, specHash and status cleared; in-flight replies ignored), so the previous file is never treated as the 'last good' preview of the new file.",
+          "'Newest shown' is tracked in parseClient, separately from store.lastSeq, because store.lastSeq only advances when a new hash is committed (per the contract).",
+          "The parse error is also mirrored as an 'apicoord-parse' Monaco marker, per architecture \u00a76.2 step 4, even though monaco-yaml and Monaco's JSON mode report syntax errors too.",
+          "If Worker construction fails (it does in jsdom), parsing falls back to the main thread via a dynamic import of parseCore. This causes harmless act() warnings in task_t009 tests.",
+          "swagger-ui is rendered on a light background in all themes because its stylesheet is light-only."
+        ],
+        "disputed_tests": [],
+        "exclusive": true,
+        "checkpoint": {
+          "attempt": 1
+        }
       },
       {
         "id": "T011",
@@ -851,6 +865,7 @@
         "attempts": 1,
         "last_issues": [],
         "reviews": [
+          "projects/apicoord/reviews/T011-attempt1.md",
           "projects/apicoord/reviews/T011-attempt1.md"
         ],
         "ownership_gaps": [],
@@ -921,12 +936,11 @@
         ],
         "test_count": 0,
         "assumptions": [
-          "installValidation is called from MonacoEditor.tsx (the lazy chunk EditorPane renders) rather than EditorPane.tsx itself, so Monaco stays out of the initial bundle.",
-          "The open document's openapiVersion is tracked in editorController (set in createModel, cleared in clear()) because listeners fire before fileActions stores the doc; Save As does not change it.",
-          "All non-Error 'yaml' markers, including Info and Hint, are re-published as Error, as the contract says.",
-          "With overlapping bindSchema calls only the newest is applied (a global token), since there is a single open model."
+          "Skipping shortcut registration when Monaco has no KeyMod, KeyCode or addCommand is acceptable. Only partial test fakes are missing them; real Monaco always has them.",
+          "Rust tests weren't run because cargo is missing on this host. This change touches no Rust code."
         ],
-        "disputed_tests": []
+        "disputed_tests": [],
+        "exclusive": true
       },
       {
         "id": "T012",
@@ -1027,11 +1041,50 @@
           "Mixed-EOL save shows a note with the majority EOL and no prompt",
           "Status bar shows the language and whether an override is active"
         ],
-        "status": "todo",
-        "attempts": 0,
+        "status": "in_progress",
+        "attempts": 1,
         "last_issues": [],
         "reviews": [],
-        "ownership_gaps": []
+        "ownership_gaps": [],
+        "checkpoint": {
+          "attempt": 1
+        },
+        "tests_written": true,
+        "test_dir": "projects/apicoord/tests/task_t013",
+        "test_contract": "src/components/StatusBar.tsx exports StatusBar() rendered as a <footer> (role contentinfo). Each direct child item shows visible text: encoding 'UTF-8' | 'UTF-16 LE' | 'UTF-16 BE', plus 'BOM' when doc.hasBom; EOL 'LF' | 'CRLF'; all driven by store.doc, which fileActions sets from OpenedSpec (open) and SaveResult (save / Save As). A <select> labelled 'Language' with options YAML/JSON reflects store.language. NEW: when store.languageOverridden is true the footer shows visible text matching /overrid/i (not just a title attribute), and it is absent when not overridden (reset on open). A role=status region inside the footer shows a note containing 'Mixed line endings' and the majority EOL (SaveResult.eol uppercased) after a save with eolNormalised=true; no role=dialog appears and no IPC beyond save_spec; the next non-normalising save clears the note.",
+        "test_plan": [
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "shows UTF-8 and LF without BOM for a plain UTF-8 LF file"
+          },
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "shows UTF-16 LE with BOM and CRLF for a UTF-16LE CRLF file"
+          },
+          {
+            "criterion": 2,
+            "coverage": "automated",
+            "test": "updates encoding and EOL after opening another file and after Save As"
+          },
+          {
+            "criterion": 3,
+            "coverage": "automated",
+            "test": "an edited save of a mixed-EOL file shows a note naming CRLF, with no prompt"
+          },
+          {
+            "criterion": 3,
+            "coverage": "automated",
+            "test": "names LF when LF was the majority, and the next save clears the note"
+          },
+          {
+            "criterion": 4,
+            "coverage": "automated",
+            "test": "shows the language and a visible override indicator only while an override is active"
+          }
+        ],
+        "test_count": 0
       },
       {
         "id": "T014",
@@ -1166,7 +1219,7 @@
         "path": "projects/apicoord/bugs/BUG-006.md"
       }
     ],
-    "cost_usd": 40.4006,
+    "cost_usd": 43.8592,
     "cost_by_phase": {
       "building": {
         "architect-desktop": {
@@ -1180,23 +1233,23 @@
           }
         },
         "qa-engineer": {
-          "cost_usd": 11.3873,
-          "calls": 17,
+          "cost_usd": 12.8133,
+          "calls": 20,
           "tokens": {
-            "input": 272,
-            "output": 153537,
-            "cache_read": 8163929,
-            "cache_write": 1131453
+            "input": 314,
+            "output": 165883,
+            "cache_read": 9342445,
+            "cache_write": 1311049
           }
         },
         "auditor": {
-          "cost_usd": 4.5849,
-          "calls": 9,
+          "cost_usd": 5.3431,
+          "calls": 11,
           "tokens": {
-            "input": 94,
-            "output": 38123,
-            "cache_read": 1723387,
-            "cache_write": 434031
+            "input": 116,
+            "output": 46098,
+            "cache_read": 2161288,
+            "cache_write": 497737
           }
         },
         "packaging-engineer": {
@@ -1210,13 +1263,13 @@
           }
         },
         "frontend-dev-tauri": {
-          "cost_usd": 6.8368,
-          "calls": 8,
+          "cost_usd": 8.1112,
+          "calls": 10,
           "tokens": {
-            "input": 244,
-            "output": 107962,
-            "cache_read": 6400537,
-            "cache_write": 424303
+            "input": 288,
+            "output": 127279,
+            "cache_read": 7516158,
+            "cache_write": 507336
           }
         },
         "rust-dev": {
@@ -1234,10 +1287,10 @@
     "summary": null,
     "design_notes": null,
     "tokens": {
-      "input": 1276,
-      "output": 661574,
-      "cache_read": 26646887,
-      "cache_write": 3277985
+      "input": 1384,
+      "output": 701212,
+      "cache_read": 29378925,
+      "cache_write": 3604320
     },
     "research": [
       "studio/research/INDEX.md",
