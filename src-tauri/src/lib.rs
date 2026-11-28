@@ -2,10 +2,11 @@
 
 mod commands;
 mod error;
+mod menu;
 mod state;
 
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -21,9 +22,24 @@ pub fn run() {
             // Recent entries are allow-listed for open_recent.
             s.issued.extend(recent.iter().map(|e| apicoord_core::paths::NormPath::new(&e.path)));
             s.recent = recent;
-            s.app_data_dir = dir;
-            // T007: menu::install.
+            s.app_data_dir = dir.clone();
+            menu::refresh(app.handle(), &s);
+            drop(s);
+            // First run copies the bundled schemas; get_schema recovers if this fails.
+            if let Err(e) = apicoord_core::schemas::ensure_copied(&dir) {
+                tracing::warn!(code = ?e, "schema copy failed; using bundled schemas");
+            }
             Ok(())
+        })
+        .on_menu_event(|app, ev| {
+            let state = app.state::<state::SessionState>();
+            let event = match state.lock() {
+                Ok(s) => menu::to_event(ev.id().as_ref(), &s),
+                Err(_) => None,
+            };
+            if let Some(e) = event {
+                let _ = app.emit("menu://action", e);
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::health::ping,

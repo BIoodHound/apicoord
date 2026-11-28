@@ -53,6 +53,7 @@ fn persist_and_notify(app: &AppHandle, s: &Session) -> Vec<RecentEntry> {
         }
     }
     let _ = app.emit(RECENT_CHANGED, &s.recent);
+    crate::menu::refresh(app, s);
     s.recent.clone()
 }
 
@@ -208,7 +209,9 @@ pub async fn save_spec_as(
 }
 
 #[tauri::command]
-pub async fn close_document(state: State<'_, SessionState>) -> AppResult<()> {
-    lock(&state)?.current = None;
+pub async fn close_document(app: AppHandle, state: State<'_, SessionState>) -> AppResult<()> {
+    let mut s = lock(&state)?;
+    s.current = None;
+    crate::menu::refresh(&app, &s); // disables Save / Save As / Close
     Ok(())
 }
