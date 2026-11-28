@@ -1217,7 +1217,7 @@
         "path": "projects/apicoord/bugs/BUG-006.md"
       }
     ],
-    "cost_usd": 46.859,
+    "cost_usd": 47.5209,
     "cost_by_phase": {
       "building": {
         "architect-desktop": {
@@ -1279,16 +1279,26 @@
             "cache_read": 873286,
             "cache_write": 81503
           }
+        },
+        "architect": {
+          "cost_usd": 0.6619,
+          "calls": 1,
+          "tokens": {
+            "input": 22,
+            "output": 4985,
+            "cache_read": 517803,
+            "cache_write": 57240
+          }
         }
       }
     },
     "summary": null,
     "design_notes": null,
     "tokens": {
-      "input": 1470,
-      "output": 724983,
-      "cache_read": 31038401,
-      "cache_write": 3970077
+      "input": 1492,
+      "output": 729968,
+      "cache_read": 31556204,
+      "cache_write": 4027317
     },
     "research": [
       "studio/research/INDEX.md",
@@ -1348,6 +1358,65 @@
       "T0: create the \u00a712 skeletons plus core/src/error.rs and src/ipc/types.ts from \u00a75.3, replace src-tauri/src/error.rs with a re-export, and vendor oas-3.0.json/oas-3.1.json with the sha256 values recorded in \u00a79.5",
       "T0b (QA): fixtures, plus a timing harness built on apicoord:ks/apicoord:commit marks that measures a tauri build release binary on Windows; p95 under 250ms is a hard gate for both Petstore and big-10k",
       "Spikes (a) menu accelerator vs Monaco focus in WebView2, (b) monaco-yaml with 3.1 $dynamicRef, (c) strict CSP vs swagger-ui/Monaco. Results decide \u00a77 shortcut ownership and confirm the \u00a79.3 CSP"
-    ]
+    ],
+    "metrics": {
+      "tasks": 14,
+      "done": 14,
+      "escalated": 3,
+      "attempts_per_task": 2.07,
+      "first_try": 0.5,
+      "gate_failures": 0,
+      "merge_conflicts": 3,
+      "rework": {
+        "T001": {
+          "attempts": 6,
+          "gate_failures": 0,
+          "merge_failures": 0,
+          "escalations": 1
+        },
+        "T002": {
+          "attempts": 9,
+          "gate_failures": 0,
+          "merge_failures": 0,
+          "escalations": 2
+        },
+        "T004": {
+          "attempts": 5,
+          "gate_failures": 0,
+          "merge_failures": 0,
+          "escalations": 1
+        },
+        "T005": {
+          "attempts": 2,
+          "gate_failures": 0,
+          "merge_failures": 0
+        },
+        "T010": {
+          "attempts": 1,
+          "gate_failures": 0,
+          "merge_failures": 2
+        },
+        "T011": {
+          "attempts": 1,
+          "gate_failures": 0,
+          "merge_failures": 1
+        }
+      },
+      "bugs": {
+        "blocker": 5,
+        "major": 1
+      },
+      "cost_usd": 46.86,
+      "cost_per_task": 3.35,
+      "prediction_recall": 0.14,
+      "hours": 103.4,
+      "computed": "2026-11-28T18:58:26"
+    },
+    "paused": {
+      "kind": "usage_limit",
+      "message": "Your Claude usage limit was reached. It resets at 23:20 on Nov 28.",
+      "resets_at": 1795908000,
+      "time": "2026-11-28T18:59:42"
+    }
   }
 }
