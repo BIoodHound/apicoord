@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "window-lifecycle",
+  "description": "Lets the webview destroy its own window after the dirty-guard prompt.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:window:allow-destroy"
+  ]
+}

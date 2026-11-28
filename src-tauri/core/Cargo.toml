@@ -1,0 +1,13 @@
+[package]
+name = "apicoord-core"
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.75"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+
+[dev-dependencies]
+tempfile = "3"

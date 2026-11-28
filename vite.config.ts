@@ -8,6 +8,8 @@ const host = process.env.TAURI_DEV_HOST
 export default defineConfig(async () => ({
   plugins: [react()],
   clearScreen: false,
+  worker: { format: 'es' as const },
+  build: { target: 'chrome105', sourcemap: false },
   server: {
     port: 1420,
     strictPort: true,
@@ -23,5 +25,6 @@ export default defineConfig(async () => ({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/__tests__/setup.ts'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'tests/fixtures/**'],
   },
 }))
