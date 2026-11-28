@@ -4,6 +4,7 @@ import { StatusBar } from './components/StatusBar'
 import { EditorPane } from './features/editor/EditorPane'
 import { editorBinding } from './features/editor/editorController'
 import { bindEditor } from './features/file/fileActions'
+import { PreviewPane } from './features/preview/PreviewPane'
 
 export function App() {
   useEffect(() => {
@@ -16,11 +17,7 @@ export function App() {
       <main className="app-main">
         <SplitPane
           left={<EditorPane />}
-          right={
-            <section className="pane preview-pane" aria-label="Preview">
-              <div className="pane-placeholder">Open a spec to see its preview.</div>
-            </section>
-          }
+          right={<PreviewPane />}
         />
       </main>
       <StatusBar />

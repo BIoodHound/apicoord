@@ -39,3 +39,18 @@ body { margin: 0; background: Canvas; color: CanvasText; }
 @media (forced-colors: active) {
   .split-handle { background: CanvasText; }
 }
+
+.preview-pane { display: flex; flex-direction: column; }
+.preview-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.preview-badge {
+  flex: 0 0 auto; padding: 0.35rem 0.75rem; font-size: 13px;
+  background: color-mix(in srgb, #d97706 18%, Canvas); color: CanvasText;
+  border-bottom: 1px solid color-mix(in srgb, #d97706 60%, Canvas);
+}
+.preview-invalid p { margin: 0 0 0.4rem; }
+/* swagger-ui ships a light theme; keep it readable in dark mode by giving it its own light canvas. */
+.swagger-host { background: #fff; color: #3b4151; color-scheme: light; min-height: 100%; }
+
+@media (forced-colors: active) {
+  .preview-badge { border-bottom-color: CanvasText; }
+}
