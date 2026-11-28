@@ -293,6 +293,22 @@
       "projects/apicoord/src/spikes/menu-csp-app/tauri.conf.json",
       "projects/apicoord/src/spikes/spike-b-monaco-yaml-30.mjs",
       "projects/apicoord/src/spikes/spike-b-monaco-yaml.mjs"
+    ],
+    "T009": [
+      "projects/apicoord/reviews/T009-review.md",
+      "projects/apicoord/src/App.tsx",
+      "projects/apicoord/src/__tests__/App.test.tsx",
+      "projects/apicoord/src/__tests__/editorController.test.ts",
+      "projects/apicoord/src/__tests__/tasks/task_t009/editor_language.test.tsx",
+      "projects/apicoord/src/components/SplitPane.tsx",
+      "projects/apicoord/src/components/StatusBar.tsx",
+      "projects/apicoord/src/features/editor/EditorPane.tsx",
+      "projects/apicoord/src/features/editor/MonacoEditor.tsx",
+      "projects/apicoord/src/features/editor/editorController.ts",
+      "projects/apicoord/src/features/editor/language.ts",
+      "projects/apicoord/src/features/editor/monacoSetup.ts",
+      "projects/apicoord/src/features/file/fileActions.ts",
+      "projects/apicoord/src/styles/global.css"
     ]
   }
 }

@@ -1,15 +1,29 @@
-import { useEffect, useState } from 'react'
-import { ping } from './ipc/health'
+import { useEffect } from 'react'
+import { SplitPane } from './components/SplitPane'
+import { StatusBar } from './components/StatusBar'
+import { EditorPane } from './features/editor/EditorPane'
+import { editorBinding } from './features/editor/editorController'
+import { bindEditor } from './features/file/fileActions'
 
 export function App() {
-  const [status, setStatus] = useState<string>('…')
   useEffect(() => {
-    ping().then(setStatus).catch(e => setStatus('error: ' + e))
+    bindEditor(editorBinding)
+    return () => bindEditor(null)
   }, [])
   return (
-    <main style={{ fontFamily: 'system-ui', padding: '2rem' }}>
-      <h1>Hello</h1>
-      <p>Tauri IPC roundtrip: <strong>{status}</strong></p>
-    </main>
+    <div className="app">
+      <h1 className="visually-hidden">APICoord</h1>
+      <main className="app-main">
+        <SplitPane
+          left={<EditorPane />}
+          right={
+            <section className="pane preview-pane" aria-label="Preview">
+              <div className="pane-placeholder">Open a spec to see its preview.</div>
+            </section>
+          }
+        />
+      </main>
+      <StatusBar />
+    </div>
   )
 }

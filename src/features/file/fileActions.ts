@@ -3,6 +3,7 @@ import { exitApp } from '../../ipc/app'
 import { closeDocument, openRecent as ipcOpenRecent, openSpecDialog, saveSpec, saveSpecAs } from '../../ipc/file'
 import { isAppError, type OpenedSpec, type SaveResult } from '../../ipc/types'
 import { useStore } from '../../state/store'
+import { detectLanguage } from '../editor/language'
 
 // The single dispatcher for file actions (architecture.md §4, §7). Every input source
 // (native menu event, shortcut, window close) calls into here, and only this module calls the file IPC.
@@ -50,6 +51,9 @@ function errorMessage(e: unknown): string {
 }
 
 function applyOpened(spec: OpenedSpec): void {
+  // Language comes from the new file; any session override is reset (Q5). Set before load() so the
+  // editor creates the model in the right mode.
+  useStore.setState({ language: detectLanguage(spec.fileName, spec.text), languageOverridden: false })
   const savedVersionId = editor ? editor.load(spec) : 0
   useStore.setState({
     doc: {

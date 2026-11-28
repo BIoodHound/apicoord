@@ -687,11 +687,67 @@
           "10k-line spec is typeable during highlight",
           "Open Petstore 3.1 in under 200ms"
         ],
-        "status": "todo",
-        "attempts": 0,
+        "status": "done",
+        "attempts": 1,
         "last_issues": [],
-        "reviews": [],
-        "ownership_gaps": []
+        "reviews": [
+          "projects/apicoord/reviews/T009-attempt1.md"
+        ],
+        "ownership_gaps": [],
+        "tests_written": true,
+        "test_dir": "projects/apicoord/tests/task_t009",
+        "test_contract": "src/features/editor/language.ts exports detectLanguage(fileName: string, text: string): 'yaml'|'json' (case-insensitive .yaml/.yml\u2192yaml, .json\u2192json; otherwise first non-blank char '{'\u2192json else yaml). src/components/StatusBar.tsx exports StatusBar rendering a <select> with accessible name /language/i and options named 'YAML' and 'JSON', reflecting store.language; onChange sets useStore language and languageOverridden=true (via applyLanguage; must work with no Monaco bound). fileActions.open/openRecent set store.language = detectLanguage(spec.fileName, spec.text) and languageOverridden=false; fileActions.saveAs leaves language and languageOverridden unchanged. Existing bindEditor/EditorBinding hook in src/features/file/fileActions.ts is used by tests to inject a fake editor.",
+        "test_plan": [
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "opening .yaml/.yml selects YAML and .json selects JSON"
+          },
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "detectLanguage: extension wins; otherwise first non-blank char { \u2192 JSON, else YAML"
+          },
+          {
+            "criterion": 2,
+            "coverage": "automated",
+            "test": "status-bar language selector changes the language and marks it overridden"
+          },
+          {
+            "criterion": 3,
+            "coverage": "automated",
+            "test": "override persists across Save As"
+          },
+          {
+            "criterion": 4,
+            "coverage": "automated",
+            "test": "override resets when another file is opened"
+          },
+          {
+            "criterion": 4,
+            "coverage": "automated",
+            "test": "override to YAML resets to JSON when a .json file is opened next"
+          },
+          {
+            "criterion": 5,
+            "coverage": "manual",
+            "test": "Windows release build: open big-10k.yaml, typed key echoes within 100ms while highlighting"
+          },
+          {
+            "criterion": 6,
+            "coverage": "manual",
+            "test": "Windows release build: Petstore 3.1 text visible <200ms from file chosen, recorded in increment report"
+          }
+        ],
+        "test_count": 0,
+        "assumptions": [
+          "Ctrl+O/S/Shift+S/W bindings (Monaco addCommand plus window keydown, per the spike (a) FAIL branch) belong to the menu-lifecycle task and are not added here, to avoid two owners.",
+          "Schema binding and the immediate re-parse on a language switch belong to the validation and preview tasks; they subscribe through onLanguageApplied(model, lang), which fires on new documents and on overrides.",
+          "The right pane is a placeholder until the preview task lands; menu/recent/close-requested listeners are not wired in App by this task.",
+          "Full 'monaco-editor' import is kept (lazy chunk about 3.7MB) because a slim editor.api + json/yaml-only import in 0.54's restructured ESM is not clearly safe for languages.json/jsonDefaults; slimming is a follow-up for the architect.",
+          "App.test.tsx (frontend-dev lane) was updated to stub EditorPane, since Monaco cannot load in jsdom."
+        ],
+        "disputed_tests": []
       },
       {
         "id": "T010",
@@ -904,7 +960,7 @@
         "path": "projects/apicoord/bugs/BUG-006.md"
       }
     ],
-    "cost_usd": 29.5038,
+    "cost_usd": 32.4413,
     "cost_by_phase": {
       "building": {
         "architect-desktop": {
@@ -918,23 +974,23 @@
           }
         },
         "qa-engineer": {
-          "cost_usd": 5.1382,
-          "calls": 10,
+          "cost_usd": 6.3094,
+          "calls": 12,
           "tokens": {
-            "input": 122,
-            "output": 64132,
-            "cache_read": 3082322,
-            "cache_write": 607735
+            "input": 152,
+            "output": 74100,
+            "cache_read": 3901868,
+            "cache_write": 740782
           }
         },
         "auditor": {
-          "cost_usd": 2.8525,
-          "calls": 6,
+          "cost_usd": 3.4557,
+          "calls": 7,
           "tokens": {
-            "input": 58,
-            "output": 22661,
-            "cache_read": 1018636,
-            "cache_write": 273991
+            "input": 72,
+            "output": 28398,
+            "cache_read": 1297069,
+            "cache_write": 328002
           }
         },
         "packaging-engineer": {
@@ -948,13 +1004,13 @@
           }
         },
         "frontend-dev-tauri": {
-          "cost_usd": 3.9215,
-          "calls": 5,
+          "cost_usd": 5.0846,
+          "calls": 6,
           "tokens": {
-            "input": 152,
-            "output": 66867,
-            "cache_read": 3987287,
-            "cache_write": 223088
+            "input": 194,
+            "output": 87009,
+            "cache_read": 5089361,
+            "cache_write": 290522
           }
         },
         "rust-dev": {
@@ -972,10 +1028,10 @@
     "summary": null,
     "design_notes": null,
     "tokens": {
-      "input": 998,
-      "output": 515612,
-      "cache_read": 18447279,
-      "cache_write": 2393012
+      "input": 1084,
+      "output": 551459,
+      "cache_read": 20647332,
+      "cache_write": 2647504
     },
     "research": [
       "studio/research/INDEX.md",
@@ -1035,12 +1091,6 @@
       "T0: create the \u00a712 skeletons plus core/src/error.rs and src/ipc/types.ts from \u00a75.3, replace src-tauri/src/error.rs with a re-export, and vendor oas-3.0.json/oas-3.1.json with the sha256 values recorded in \u00a79.5",
       "T0b (QA): fixtures, plus a timing harness built on apicoord:ks/apicoord:commit marks that measures a tauri build release binary on Windows; p95 under 250ms is a hard gate for both Petstore and big-10k",
       "Spikes (a) menu accelerator vs Monaco focus in WebView2, (b) monaco-yaml with 3.1 $dynamicRef, (c) strict CSP vs swagger-ui/Monaco. Results decide \u00a77 shortcut ownership and confirm the \u00a79.3 CSP"
-    ],
-    "paused": {
-      "kind": "usage_wrap_up",
-      "message": "Plan usage is at 92% (budget 80%), so the team finished its work in progress and paused to leave you headroom. Usage resets at 18:20 on Nov 28; resume with `run` then, raise the budget with `budget <percent>`, or `run --ignore-usage` to continue now.",
-      "resets_at": 1795890000,
-      "time": "2026-11-28T14:20:16"
-    }
+    ]
   }
 }
