@@ -334,6 +334,7 @@
       "projects/apicoord/src/features/validation/validation.ts"
     ],
     "T010": [
+      "projects/apicoord/reviews/T010-review.md",
       "projects/apicoord/reviews/t010-review.md",
       "projects/apicoord/src/App.tsx",
       "projects/apicoord/src/__tests__/tasks/task_t010/helpers.ts",

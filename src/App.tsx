@@ -7,6 +7,7 @@ import { EditorPane } from './features/editor/EditorPane'
 import { editorBinding } from './features/editor/editorController'
 import { DirtyPrompt } from './features/file/DirtyPrompt'
 import { bindEditor, dispatchMenuAction, fileActions } from './features/file/fileActions'
+import { PreviewPane } from './features/preview/PreviewPane'
 import { installWindowShortcuts } from './features/file/shortcuts'
 import { onMenuAction, onRecentChanged } from './ipc/events'
 import { listRecent } from './ipc/recent'
@@ -81,11 +82,7 @@ export function App() {
       <main className="app-main">
         <SplitPane
           left={<EditorPane />}
-          right={
-            <section className="pane preview-pane" aria-label="Preview">
-              <div className="pane-placeholder">Open a spec to see its preview.</div>
-            </section>
-          }
+          right={<PreviewPane />}
         />
       </main>
       <StatusBar />

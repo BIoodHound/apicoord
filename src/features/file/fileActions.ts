@@ -4,6 +4,7 @@ import { closeDocument, openRecent as ipcOpenRecent, openSpecDialog, saveSpec, s
 import { isAppError, type MenuEvent, type OpenedSpec, type SaveResult } from '../../ipc/types'
 import { useStore } from '../../state/store'
 import { detectLanguage } from '../editor/language'
+import { resetPreview } from '../preview/parseClient'
 
 // The single dispatcher for file actions (architecture.md §4, §7). Every input source
 // (native menu event, shortcut, window close) calls into here, and only this module calls the file IPC.
@@ -55,6 +56,8 @@ function applyOpened(spec: OpenedSpec): void {
   // Language comes from the new file; any session override is reset (Q5). Set before load() so the
   // editor creates the model in the right mode.
   useStore.setState({ language: detectLanguage(spec.fileName, spec.text), languageOverridden: false })
+  // The previous file's preview is not a "last good" render for this one. load() triggers the immediate parse.
+  resetPreview()
   const savedVersionId = editor ? editor.load(spec) : 0
   useStore.setState({
     doc: {
@@ -143,6 +146,7 @@ export const fileActions: FileActions = {
       return
     }
     editor?.clear()
+    resetPreview()
     useStore.setState({
       doc: null,
       dirty: false,

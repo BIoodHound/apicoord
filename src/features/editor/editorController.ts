@@ -2,7 +2,8 @@ import type * as MonacoNs from 'monaco-editor'
 import { fileActions, type EditorBinding } from '../file/fileActions'
 import type { OpenApiVersion, OpenedSpec } from '../../ipc/types'
 import { markKeystroke } from '../../perf/marks'
-import { useStore, type Language } from '../../state/store'
+import { requestParse } from '../preview/parseClient'
+import { useStore, type Language, type PreviewStatus } from '../../state/store'
 
 // Owns the Monaco model for the open document (architecture.md §6.2, §6.4, §6.5).
 // This module has NO runtime import of monaco-editor: Monaco is handed in by <EditorPane> once its lazy
@@ -37,7 +38,32 @@ export function onLanguageApplied(cb: LanguageListener): () => void {
 
 function notifyLanguage(lang: Language): void {
   if (!model) return
-  for (const cb of languageListeners) cb(model, lang)
+  const m = model
+  // New document or language override: re-parse right away, no debounce (§6.2 step 5).
+  requestParse(() => m.getValue(), lang, { immediate: true })
+  for (const cb of languageListeners) cb(m, lang)
+}
+
+const PARSE_MARKER_OWNER = 'apicoord-parse'
+
+/** Mirror the preview's parse error as a Monaco marker at the error line (§6.2 step 4). */
+function syncParseMarker(status: PreviewStatus): void {
+  if (!monaco || !model || model.isDisposed() || typeof monaco.editor.setModelMarkers !== 'function') return
+  if (status.kind === 'stale' || status.kind === 'empty-invalid') {
+    const line = Math.min(Math.max(1, status.line), model.getLineCount())
+    monaco.editor.setModelMarkers(model, PARSE_MARKER_OWNER, [
+      {
+        severity: monaco.MarkerSeverity.Error,
+        message: status.message,
+        startLineNumber: line,
+        startColumn: 1,
+        endLineNumber: line,
+        endColumn: model.getLineMaxColumn(line),
+      },
+    ])
+  } else {
+    monaco.editor.setModelMarkers(model, PARSE_MARKER_OWNER, [])
+  }
 }
 
 function createModel(spec: OpenedSpec): number {
@@ -100,6 +126,8 @@ export function attachMonaco(m: Monaco, ed: Editor): void {
     ed.onDidChangeModelContent(() => {
       markKeystroke()
       if (!model) return
+      const m = model
+      requestParse(() => m.getValue(), useStore.getState().language)
       const { savedVersionId, dirty } = useStore.getState()
       const nowDirty = model.getAlternativeVersionId() !== savedVersionId
       if (nowDirty !== dirty) useStore.setState({ dirty: nowDirty })
@@ -108,6 +136,10 @@ export function attachMonaco(m: Monaco, ed: Editor): void {
       useStore.setState({ cursor: { line: e.position.lineNumber, col: e.position.column } })
     }),
   )
+  const unsubscribe = useStore.subscribe((s, prev) => {
+    if (s.previewStatus !== prev.previewStatus) syncParseMarker(s.previewStatus)
+  })
+  disposables.push({ dispose: unsubscribe })
   if (pending) {
     const spec = pending
     pending = null
