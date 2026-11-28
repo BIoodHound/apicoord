@@ -1,0 +1,128 @@
+import type * as MonacoNs from 'monaco-editor'
+import type { EditorBinding } from '../file/fileActions'
+import type { OpenedSpec } from '../../ipc/types'
+import { markKeystroke } from '../../perf/marks'
+import { useStore, type Language } from '../../state/store'
+
+// Owns the Monaco model for the open document (architecture.md §6.2, §6.4, §6.5).
+// This module has NO runtime import of monaco-editor: Monaco is handed in by <EditorPane> once its lazy
+// chunk has loaded, so this file is safe in the initial bundle and in jsdom tests.
+// A document opened before Monaco is ready is kept as `pending` and loaded on attach.
+
+type Monaco = typeof MonacoNs
+type Editor = MonacoNs.editor.IStandaloneCodeEditor
+type Model = MonacoNs.editor.ITextModel
+
+let monaco: Monaco | null = null
+let editor: Editor | null = null
+let model: Model | null = null
+let pending: OpenedSpec | null = null
+let docCounter = 0
+const disposables: MonacoNs.IDisposable[] = []
+
+type LanguageListener = (model: Model, language: Language) => void
+const languageListeners = new Set<LanguageListener>()
+
+/**
+ * Subscribe to "language applied to the model" (new document or override). Validation (schema rebind)
+ * and preview (immediate re-parse) hook in here so a language switch is one step (rule 5).
+ */
+export function onLanguageApplied(cb: LanguageListener): () => void {
+  languageListeners.add(cb)
+  return () => languageListeners.delete(cb)
+}
+
+function notifyLanguage(lang: Language): void {
+  if (!model) return
+  for (const cb of languageListeners) cb(model, lang)
+}
+
+function createModel(spec: OpenedSpec): number {
+  if (!monaco || !editor) throw new Error('Monaco not attached')
+  model?.dispose()
+  const lang = useStore.getState().language
+  docCounter += 1
+  // The URI stays fixed for the document's lifetime; a language override never changes it (§6.4).
+  const uri = monaco.Uri.parse(`file:///doc-${docCounter}.${lang}`)
+  model = monaco.editor.createModel(spec.text, lang, uri)
+  model.setEOL(spec.eol === 'crlf' ? monaco.editor.EndOfLineSequence.CRLF : monaco.editor.EndOfLineSequence.LF)
+  editor.setModel(model)
+  editor.setPosition({ lineNumber: 1, column: 1 })
+  editor.revealLine(1)
+  notifyLanguage(lang)
+  return model.getAlternativeVersionId()
+}
+
+/** The EditorBinding fileActions uses (bound at app start, see App.tsx). */
+export const editorBinding: EditorBinding = {
+  getText: () => (model ? model.getValue() : pending ? pending.text : ''),
+  load(spec) {
+    if (!monaco || !editor) {
+      pending = spec
+      return 0
+    }
+    pending = null
+    return createModel(spec)
+  },
+  currentVersionId: () => (model ? model.getAlternativeVersionId() : 0),
+  clear() {
+    pending = null
+    editor?.setModel(null)
+    model?.dispose()
+    model = null
+  },
+}
+
+/**
+ * Switch the language of the current buffer (status-bar override). Session-only: store state only,
+ * saved bytes are untouched. Keeps the same model (undo stack and URI preserved). Works with no Monaco bound.
+ */
+export function applyLanguage(lang: Language): void {
+  useStore.setState({ language: lang, languageOverridden: true })
+  if (monaco && model && model.getLanguageId() !== lang) {
+    monaco.editor.setModelLanguage(model, lang)
+  }
+  notifyLanguage(lang)
+}
+
+/** Called by <EditorPane> when Monaco has mounted. */
+export function attachMonaco(m: Monaco, ed: Editor): void {
+  detachMonaco()
+  monaco = m
+  editor = ed
+  disposables.push(
+    ed.onDidChangeModelContent(() => {
+      markKeystroke()
+      if (!model) return
+      const { savedVersionId, dirty } = useStore.getState()
+      const nowDirty = model.getAlternativeVersionId() !== savedVersionId
+      if (nowDirty !== dirty) useStore.setState({ dirty: nowDirty })
+    }),
+    ed.onDidChangeCursorPosition((e) => {
+      useStore.setState({ cursor: { line: e.position.lineNumber, col: e.position.column } })
+    }),
+  )
+  if (pending) {
+    const spec = pending
+    pending = null
+    const savedVersionId = createModel(spec)
+    useStore.setState({ savedVersionId, dirty: false })
+  } else if (model && !model.isDisposed()) {
+    ed.setModel(model)
+  }
+}
+
+export function detachMonaco(): void {
+  while (disposables.length) disposables.pop()?.dispose()
+  editor = null
+  // The model survives an editor remount only while Monaco itself is loaded; keep the reference.
+}
+
+/** Current model, for sibling features (validation markers, parse client). */
+export function currentModel(): Model | null {
+  return model
+}
+
+export function currentMonaco(): Monaco | null {
+  return monaco
+}
