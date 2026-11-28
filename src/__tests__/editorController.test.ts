@@ -11,6 +11,8 @@ function fakeMonaco() {
   const setModelLanguage = vi.fn((m: { lang: string }, l: string) => { m.lang = l })
   const contentListeners: (() => void)[] = []
   const monaco = {
+    KeyMod: { CtrlCmd: 2048, Shift: 1024 },
+    KeyCode: { KeyO: 35, KeyS: 49, KeyW: 53 },
     Uri: { parse: (s: string) => s },
     editor: {
       EndOfLineSequence: { LF: 0, CRLF: 1 },
@@ -31,6 +33,8 @@ function fakeMonaco() {
     },
   }
   const editor = {
+    addCommand: vi.fn(),
+    hasTextFocus: () => false,
     setModel: vi.fn(),
     setPosition: vi.fn(),
     revealLine: vi.fn(),
