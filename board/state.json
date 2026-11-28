@@ -1035,6 +1035,12 @@
       "T0: create the \u00a712 skeletons plus core/src/error.rs and src/ipc/types.ts from \u00a75.3, replace src-tauri/src/error.rs with a re-export, and vendor oas-3.0.json/oas-3.1.json with the sha256 values recorded in \u00a79.5",
       "T0b (QA): fixtures, plus a timing harness built on apicoord:ks/apicoord:commit marks that measures a tauri build release binary on Windows; p95 under 250ms is a hard gate for both Petstore and big-10k",
       "Spikes (a) menu accelerator vs Monaco focus in WebView2, (b) monaco-yaml with 3.1 $dynamicRef, (c) strict CSP vs swagger-ui/Monaco. Results decide \u00a77 shortcut ownership and confirm the \u00a79.3 CSP"
-    ]
+    ],
+    "paused": {
+      "kind": "usage_wrap_up",
+      "message": "Plan usage is at 92% (budget 80%), so the team finished its work in progress and paused to leave you headroom. Usage resets at 18:20 on Nov 28; resume with `run` then, raise the budget with `budget <percent>`, or `run --ignore-usage` to continue now.",
+      "resets_at": 1795890000,
+      "time": "2026-11-28T14:20:16"
+    }
   }
 }

@@ -67,24 +67,22 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, session: &Session) -> tauri::Result
     }
     let recent = recent.build()?;
 
-    let item = |id: &str, label: &str, accel: Option<&str>, enabled: bool| {
-        let mut b = MenuItemBuilder::new(label).id(id).enabled(enabled);
-        if let Some(a) = accel {
-            b = b.accelerator(a);
-        }
-        b.build(app)
+    // No accelerators: spike (a) could not show that menu accelerators fire while Monaco has focus, so
+    // architecture §7 gives each key to Monaco's `addCommand` and the menu only displays the key text.
+    let item = |id: &str, label: &str, enabled: bool| {
+        MenuItemBuilder::new(label).id(id).enabled(enabled).build(app)
     };
 
     let file = SubmenuBuilder::new(app, "File")
-        .item(&item(ID_OPEN, "Open…", Some("CmdOrCtrl+O"), true)?)
+        .item(&item(ID_OPEN, "Open…	Ctrl+O", true)?)
         .item(&recent)
         .separator()
-        .item(&item(ID_SAVE, "Save", Some("CmdOrCtrl+S"), has_doc)?)
-        .item(&item(ID_SAVE_AS, "Save As…", Some("CmdOrCtrl+Shift+S"), has_doc)?)
+        .item(&item(ID_SAVE, "Save	Ctrl+S", has_doc)?)
+        .item(&item(ID_SAVE_AS, "Save As…	Ctrl+Shift+S", has_doc)?)
         .separator()
-        .item(&item(ID_CLOSE, "Close", Some("CmdOrCtrl+W"), has_doc)?)
+        .item(&item(ID_CLOSE, "Close	Ctrl+W", has_doc)?)
         // A normal item, not PredefinedMenuItem::quit, so the dirty guard can intercept it.
-        .item(&item(ID_EXIT, "Exit", None, true)?)
+        .item(&item(ID_EXIT, "Exit", true)?)
         .build()?;
 
     let edit = SubmenuBuilder::new(app, "Edit")
