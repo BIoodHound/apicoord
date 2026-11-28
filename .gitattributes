@@ -1,0 +1,2 @@
+src-tauri/core/schemas/*.json -text
+tests/fixtures/** -text
