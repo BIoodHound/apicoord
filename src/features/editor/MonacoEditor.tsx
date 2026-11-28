@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import Editor from '@monaco-editor/react'
 import type * as monaco from 'monaco-editor'
-import './monacoSetup'
+import { monaco as monacoNs, monacoYaml } from './monacoSetup'
 import { attachMonaco, detachMonaco } from './editorController'
+import { installValidation } from '../validation/validation'
 
 // Default export so <EditorPane> can React.lazy() it: Monaco, monaco-yaml and the workers stay out of
 // the initial bundle.
@@ -40,6 +41,9 @@ const OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
 
 export default function MonacoEditor() {
   const theme = useSystemTheme()
+  // Validation is on by default (spec m1-validation). Installed before Monaco mounts so the first
+  // document's language-applied notification already binds the schema.
+  useEffect(() => installValidation({ monaco: monacoNs, monacoYaml }), [])
   useEffect(() => () => detachMonaco(), [])
   return (
     <Editor
