@@ -15,9 +15,14 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
+            let recent = apicoord_core::mru::load(&dir); // corrupt → empty
             let state = app.state::<state::SessionState>();
-            state.lock().expect("state").app_data_dir = dir;
-            // T007: mru::load + menu::install.
+            let mut s = state.lock().expect("state");
+            // Recent entries are allow-listed for open_recent.
+            s.issued.extend(recent.iter().map(|e| apicoord_core::paths::NormPath::new(&e.path)));
+            s.recent = recent;
+            s.app_data_dir = dir;
+            // T007: menu::install.
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
