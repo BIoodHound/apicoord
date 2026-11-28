@@ -349,7 +349,9 @@
       "projects/apicoord/src/styles/global.css"
     ],
     "T013": [
-      "projects/apicoord/src/__tests__/tasks/task_t013/status_bar.test.tsx"
+      "projects/apicoord/reviews/T013-review.md",
+      "projects/apicoord/src/__tests__/tasks/task_t013/status_bar.test.tsx",
+      "projects/apicoord/src/components/StatusBar.tsx"
     ]
   }
 }

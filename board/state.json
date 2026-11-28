@@ -834,17 +834,87 @@
         ],
         "test_count": 0,
         "assumptions": [
-          "A static import of './parse.worker?worker' is acceptable for laziness: it is only a tiny constructor wrapper, and the worker chunk (yaml and parseCore) is fetched only when the first parse creates the Worker. The build confirms that neither the parse code nor swagger is in the initial bundle.",
-          "Opening a new document or closing one resets the preview (spec, specHash and status cleared; in-flight replies ignored), so the previous file is never treated as the 'last good' preview of the new file.",
-          "'Newest shown' is tracked in parseClient, separately from store.lastSeq, because store.lastSeq only advances when a new hash is committed (per the contract).",
-          "The parse error is also mirrored as an 'apicoord-parse' Monaco marker, per architecture \u00a76.2 step 4, even though monaco-yaml and Monaco's JSON mode report syntax errors too.",
-          "If Worker construction fails (it does in jsdom), parsing falls back to the main thread via a dynamic import of parseCore. This causes harmless act() warnings in task_t009 tests.",
-          "swagger-ui is rendered on a light background in all themes because its stylesheet is light-only."
+          "Calling resetPreview() in close() together with main's explicit reset of the preview fields does no harm; resetPreview is still needed to cancel the debounce timer and stale worker replies.",
+          "Skipping shortcut registration when Monaco has no KeyMod/KeyCode/addCommand only affects partial test doubles; real Monaco always has them.",
+          "cargo test could not be run here (cargo is not installed); no Rust files were touched."
         ],
         "disputed_tests": [],
         "exclusive": true,
         "checkpoint": {
-          "attempt": 1
+          "attempt": 1,
+          "impl": {
+            "data": {
+              "summary": "Resolved the merge conflicts in App.tsx (kept main's DirtyPrompt, shortcuts and listener imports, plus the PreviewPane import), fileActions.ts close() (kept main's full state reset plus resetPreview(), which also stops the pending debounce and drops late worker replies) and global.css (kept both the preview styles and the dirty-prompt styles, and restored the missing closing brace of the @media block). Also added a guard to main's registerShortcuts in editorController.ts so it skips binding when KeyMod, KeyCode or addCommand are missing; the T010 test's Monaco stand-in lacks them and crashed. Full vitest suite passes (62/62), and tsc -b and vite build succeed. cargo test was not run because cargo is not installed on this host.",
+              "files_changed": [
+                "worktrees/apicoord/t010/src/App.tsx",
+                "worktrees/apicoord/t010/src/features/file/fileActions.ts",
+                "worktrees/apicoord/t010/src/styles/global.css",
+                "worktrees/apicoord/t010/src/features/editor/editorController.ts"
+              ],
+              "notes_for_qa": "Run npm test -- --run (all 12 files should pass) and npm run typecheck. Manual: open a file, make it invalid (the stale badge should show), then use File > Close; the preview should go back to empty, with no late parse reply bringing the old spec back. Ctrl+S inside Monaco should still save exactly once. Criterion 5 (p95 under 250ms) still needs the Windows release-build harness run.",
+              "assumptions": [
+                "Calling resetPreview() in close() together with main's explicit reset of the preview fields does no harm; resetPreview is still needed to cancel the debounce timer and stale worker replies.",
+                "Skipping shortcut registration when Monaco has no KeyMod/KeyCode/addCommand only affects partial test doubles; real Monaco always has them.",
+                "cargo test could not be run here (cargo is not installed); no Rust files were touched."
+              ],
+              "disputed_tests": []
+            },
+            "text": "I resolved the merge conflicts in all three files, and the frontend suite now passes: 62/62 tests in 12 files. `tsc -b` and `vite build` also succeed. I couldn't run `cargo test` because `cargo` isn't installed on this host, but I didn't change any Rust files.\n\n**How each conflict was resolved:**\n- **`src/App.tsx`**: kept main's new imports (`DirtyPrompt`, `dispatchMenuAction`, `fileActions`, `installWindowShortcuts`, the ipc events, `listRecent`, `useStore`) and added my `PreviewPane` import back. The preview pane is still in the right side of the split.\n- **`src/features/file/fileActions.ts`, `close()`**: kept main's fuller reset of the document state (including `savedVersionId` and the cursor). I also kept my `resetPreview()` call before it, because that call also stops a pending debounced parse and makes any late worker reply get thrown away. Both sides clear the preview fields, so that part is duplicated.\n- **`src/styles/global.css`**: kept my preview styles (stale badge, invalid-preview message, swagger area) and main's styles for the unsaved-changes dialog. I also put back the closing brace of the `@media (forced-colors)` block.\n\n**One extra fix after the merge:** main's new `registerShortcuts` in `editorController.ts` crashed one T010 test (`parse_pipeline.test.ts`, \"opening a document parses immediately\u2026\"). That test's Monaco stand-in doesn't include `KeyMod`, `KeyCode` or `addCommand`. I added a guard that skips binding the shortcuts when those are missing. Real Monaco always has them, so the app behaves the same, and the T012 shortcut tests still pass.\n\nCriterion 5 (keystroke to preview p95 under 250ms) is still not measured. It needs a manual release-build run on Windows, and a miss holds the increment.\n\n```json\n{\"summary\": \"Resolved the merge conflicts in App.tsx (kept main's DirtyPrompt, shortcuts and listener imports, plus the PreviewPane import), fileActions.ts close() (kept main's full state reset plus resetPreview(), which also stops the pending debounce and drops late worker replies) and global.css (kept both the preview styles and the dirty-prompt styles, and restored the missing closing brace of the @media block). Also added a guard to main's registerShortcuts in editorController.ts so it skips binding when KeyMod, KeyCode or addCommand are missing; the T010 test's Monaco stand-in lacks them and crashed. Full vitest suite passes (62/62), and tsc -b and vite build succeed. cargo test was not run because cargo is not installed on this host.\", \"files_changed\": [\"worktrees/apicoord/t010/src/App.tsx\", \"worktrees/apicoord/t010/src/features/file/fileActions.ts\", \"worktrees/apicoord/t010/src/styles/global.css\", \"worktrees/apicoord/t010/src/features/editor/editorController.ts\"], \"notes_for_qa\": \"Run npm test -- --run (all 12 files should pass) and npm run typecheck. Manual: open a file, make it invalid (the stale badge should show), then use File > Close; the preview should go back to empty, with no late parse reply bringing the old spec back. Ctrl+S inside Monaco should still save exactly once. Criterion 5 (p95 under 250ms) still needs the Windows release-build harness run.\", \"assumptions\": [\"Calling resetPreview() in close() together with main's explicit reset of the preview fields does no harm; resetPreview is still needed to cancel the debounce timer and stale worker replies.\", \"Skipping shortcut registration when Monaco has no KeyMod/KeyCode/addCommand only affects partial test doubles; real Monaco always has them.\", \"cargo test could not be run here (cargo is not installed); no Rust files were touched.\"], \"disputed_tests\": []}\n```",
+            "changed": [
+              "worktrees/apicoord/t010/src/App.tsx",
+              "worktrees/apicoord/t010/src/features/editor/editorController.ts",
+              "worktrees/apicoord/t010/src/features/file/fileActions.ts",
+              "worktrees/apicoord/t010/src/styles/global.css"
+            ],
+            "violations": []
+          },
+          "qa": {
+            "data": {
+              "criteria": [
+                {
+                  "criterion": 1,
+                  "status": "pass",
+                  "evidence": "parse_pipeline.test.ts 'posts one parse 200ms after the last edit, carrying the latest text' uses fake timers and checks that nothing is posted before 200ms and one parse with the latest text after. A second test checks that opening a document parses immediately while a Monaco edit parses 200ms later. Both pass."
+                },
+                {
+                  "criterion": 2,
+                  "status": "pass",
+                  "evidence": "parse_pipeline.test.ts 'parseText turns all four Petstore variants into the same spec object' covers 3.0 and 3.1 in YAML and JSON. preview_pane.test.tsx 'renders the parsed Petstore spec through swagger-ui-react' covers rendering. Passing."
+                },
+                {
+                  "criterion": 3,
+                  "status": "pass",
+                  "evidence": "preview_pane.test.tsx asserts the props supportedSubmitMethods=[] and docExpansion='list' on a faked swagger-ui-react. This is props evidence only. The real-DOM check that 'Try it out' is absent is left to the manual recipe."
+                },
+                {
+                  "criterion": 4,
+                  "status": "pass",
+                  "evidence": "parse_pipeline.test.ts 'error with no spec \u2192 empty-invalid; good \u2192 ok; later error \u2192 stale and the spec is kept' and preview_pane.test.tsx stale and empty-invalid tests. They check that the last render stays in the DOM, the badge shows line and message, and no swagger is mounted when empty-invalid. Passing."
+                },
+                {
+                  "criterion": 5,
+                  "status": "manual",
+                  "evidence": "Needs the Windows release-build harness run with p50/p95 for Petstore and big-10k. Not measurable here. A miss holds the increment. The test 'marks apicoord:commit with the seq of the spec that was just committed' only verifies that the marks are emitted."
+                },
+                {
+                  "criterion": 6,
+                  "status": "manual",
+                  "evidence": "Needs a manual typing check on big-10k.yaml on Windows. Parsing runs in a worker with seq-based stale-reply drop and a hash skip, both unit-tested, but responsiveness itself is not measurable in jsdom."
+                }
+              ],
+              "tests_added": [
+                "worktrees/apicoord/t010/src/__tests__/tasks/task_t010/helpers.ts",
+                "worktrees/apicoord/t010/src/__tests__/tasks/task_t010/parse_pipeline.test.ts",
+                "worktrees/apicoord/t010/src/__tests__/tasks/task_t010/preview_pane.test.tsx"
+              ],
+              "bugs": [],
+              "summary": "All 62 vitest tests pass (12 of them T010's) and tsc -b is clean after the merge-conflict resolution. cargo is unavailable here and T010 touches no Rust. Criteria 1-4 pass in the automated tests. Criterion 3 is props evidence only (swagger-ui-react is faked). Criteria 5 and 6 are manual on the Windows release build, and a p95 miss on either fixture holds the increment."
+            },
+            "text": "un on the Windows release build. The full vitest suite passes (12 files, 62 tests), including the 12 T010 tests, and `npm run typecheck` is clean. I could not run cargo because it isn't installed, so `cargo test task_t010` did not run. T010 changes no Rust files, so I'm not counting that against any criterion.\n\n- **Test location:** the T010 tests are in `src/__tests__/tasks/task_t010/` (the documented path), not `tests/task_t010/`. Vitest collects them there.\n- **Merge check:** there are no leftover conflict markers in `src`. The implementer's guard in `registerShortcuts` (in `editorController.ts`) only skips binding when a Monaco test double lacks `KeyMod`/`KeyCode`/`addCommand`. Real Monaco is unaffected. The task_t012 tests, which cover shortcuts and close, still pass.\n- **Close behaviour:** `close()` calls `resetPreview()`. I only checked this by reading the code and the passing task_t012 close test, which covers the preview reset. I did not exercise the late-worker-reply case.\n\n**Criterion 3 caveat:** swagger-ui-react is faked in jsdom, so the test proves the props (`supportedSubmitMethods: []`, `docExpansion: \"list\"`) and not the real DOM. Checking that the \"Try it out\" button is absent from the real DOM belongs in the manual recipe.\n\n**Criterion 2 caveat:** the pipeline test parses all four Petstore variants (3.0 and 3.1, YAML and JSON) and asserts the same spec object comes out. The rendering test uses a single parsed Petstore spec, so it does not render each variant separately.\n\n```json\n{\"criteria\":[\n{\"criterion\":1,\"status\":\"pass\",\"evidence\":\"parse_pipeline.test.ts 'posts one parse 200ms after the last edit, carrying the latest text' uses fake timers and checks that nothing is posted before 200ms and one parse with the latest text after. A second test checks that opening a document parses immediately while a Monaco edit parses 200ms later. Both pass.\"},\n{\"criterion\":2,\"status\":\"pass\",\"evidence\":\"parse_pipeline.test.ts 'parseText turns all four Petstore variants into the same spec object' covers 3.0 and 3.1 in YAML and JSON. preview_pane.test.tsx 'renders the parsed Petstore spec through swagger-ui-react' covers rendering. Passing.\"},\n{\"criterion\":3,\"status\":\"pass\",\"evidence\":\"preview_pane.test.tsx asserts the props supportedSubmitMethods=[] and docExpansion='list' on a faked swagger-ui-react. This is props evidence only. The real-DOM check that 'Try it out' is absent is left to the manual recipe.\"},\n{\"criterion\":4,\"status\":\"pass\",\"evidence\":\"parse_pipeline.test.ts 'error with no spec \u2192 empty-invalid; good \u2192 ok; later error \u2192 stale and the spec is kept' and preview_pane.test.tsx stale and empty-invalid tests. They check that the last render stays in the DOM, the badge shows line and message, and no swagger is mounted when empty-invalid. Passing.\"},\n{\"criterion\":5,\"status\":\"manual\",\"evidence\":\"Needs the Windows release-build harness run with p50/p95 for Petstore and big-10k. Not measurable here. A miss holds the increment. The test 'marks apicoord:commit with the seq of the spec that was just committed' only verifies that the marks are emitted.\"},\n{\"criterion\":6,\"status\":\"manual\",\"evidence\":\"Needs a manual typing check on big-10k.yaml on Windows. Parsing runs in a worker with seq-based stale-reply drop and a hash skip, both unit-tested, but responsiveness itself is not measurable in jsdom.\"}\n],\"tests_added\":[\"worktrees/apicoord/t010/src/__tests__/tasks/task_t010/helpers.ts\",\"worktrees/apicoord/t010/src/__tests__/tasks/task_t010/parse_pipeline.test.ts\",\"worktrees/apicoord/t010/src/__tests__/tasks/task_t010/preview_pane.test.tsx\"],\"bugs\":[],\"summary\":\"All 62 vitest tests pass (12 of them T010's) and tsc -b is clean after the merge-conflict resolution. cargo is unavailable here and T010 touches no Rust. Criteria 1-4 pass in the automated tests. Criterion 3 is props evidence only (swagger-ui-react is faked). Criteria 5 and 6 are manual on the Windows release build, and a p95 miss on either fixture holds the increment.\"}\n```",
+            "changed": [],
+            "violations": []
+          },
+          "qa_bugs": []
         }
       },
       {
@@ -1041,14 +1111,13 @@
           "Mixed-EOL save shows a note with the majority EOL and no prompt",
           "Status bar shows the language and whether an override is active"
         ],
-        "status": "in_progress",
+        "status": "done",
         "attempts": 1,
         "last_issues": [],
-        "reviews": [],
+        "reviews": [
+          "projects/apicoord/reviews/T013-attempt1.md"
+        ],
         "ownership_gaps": [],
-        "checkpoint": {
-          "attempt": 1
-        },
         "tests_written": true,
         "test_dir": "projects/apicoord/tests/task_t013",
         "test_contract": "src/components/StatusBar.tsx exports StatusBar() rendered as a <footer> (role contentinfo). Each direct child item shows visible text: encoding 'UTF-8' | 'UTF-16 LE' | 'UTF-16 BE', plus 'BOM' when doc.hasBom; EOL 'LF' | 'CRLF'; all driven by store.doc, which fileActions sets from OpenedSpec (open) and SaveResult (save / Save As). A <select> labelled 'Language' with options YAML/JSON reflects store.language. NEW: when store.languageOverridden is true the footer shows visible text matching /overrid/i (not just a title attribute), and it is absent when not overridden (reset on open). A role=status region inside the footer shows a note containing 'Mixed line endings' and the majority EOL (SaveResult.eol uppercased) after a save with eolNormalised=true; no role=dialog appears and no IPC beyond save_spec; the next non-normalising save clears the note.",
@@ -1084,7 +1153,13 @@
             "test": "shows the language and a visible override indicator only while an override is active"
           }
         ],
-        "test_count": 0
+        "test_count": 0,
+        "assumptions": [
+          "The tests are in src/__tests__/tasks/task_t013/, not tests/task_t013/ as the task text said.",
+          "The note wording 'Mixed line endings: saved as <EOL>' follows architecture \u00a76.5 (Q6), not the spec's 'saving as' wording.",
+          "The override label sits next to the Language dropdown as its own status-bar item."
+        ],
+        "disputed_tests": []
       },
       {
         "id": "T014",
@@ -1219,7 +1294,7 @@
         "path": "projects/apicoord/bugs/BUG-006.md"
       }
     ],
-    "cost_usd": 43.8592,
+    "cost_usd": 45.5197,
     "cost_by_phase": {
       "building": {
         "architect-desktop": {
@@ -1233,23 +1308,23 @@
           }
         },
         "qa-engineer": {
-          "cost_usd": 12.8133,
-          "calls": 20,
+          "cost_usd": 13.3264,
+          "calls": 22,
           "tokens": {
-            "input": 314,
-            "output": 165883,
-            "cache_read": 9342445,
-            "cache_write": 1311049
+            "input": 330,
+            "output": 169445,
+            "cache_read": 9693985,
+            "cache_write": 1420596
           }
         },
         "auditor": {
-          "cost_usd": 5.3431,
-          "calls": 11,
+          "cost_usd": 5.7929,
+          "calls": 12,
           "tokens": {
-            "input": 116,
-            "output": 46098,
-            "cache_read": 2161288,
-            "cache_write": 497737
+            "input": 124,
+            "output": 49929,
+            "cache_read": 2289063,
+            "cache_write": 541105
           }
         },
         "packaging-engineer": {
@@ -1263,13 +1338,13 @@
           }
         },
         "frontend-dev-tauri": {
-          "cost_usd": 8.1112,
-          "calls": 10,
+          "cost_usd": 8.8088,
+          "calls": 12,
           "tokens": {
-            "input": 288,
-            "output": 127279,
-            "cache_read": 7516158,
-            "cache_write": 507336
+            "input": 316,
+            "output": 132802,
+            "cache_read": 8066327,
+            "cache_write": 566894
           }
         },
         "rust-dev": {
@@ -1287,10 +1362,10 @@
     "summary": null,
     "design_notes": null,
     "tokens": {
-      "input": 1384,
-      "output": 701212,
-      "cache_read": 29378925,
-      "cache_write": 3604320
+      "input": 1436,
+      "output": 714128,
+      "cache_read": 30408409,
+      "cache_write": 3816793
     },
     "research": [
       "studio/research/INDEX.md",
