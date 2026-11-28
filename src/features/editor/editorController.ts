@@ -1,5 +1,5 @@
 import type * as MonacoNs from 'monaco-editor'
-import type { EditorBinding } from '../file/fileActions'
+import { fileActions, type EditorBinding } from '../file/fileActions'
 import type { OpenedSpec } from '../../ipc/types'
 import { markKeystroke } from '../../perf/marks'
 import { requestParse } from '../preview/parseClient'
@@ -116,6 +116,7 @@ export function attachMonaco(m: Monaco, ed: Editor): void {
   detachMonaco()
   monaco = m
   editor = ed
+  registerShortcuts(m, ed)
   disposables.push(
     ed.onDidChangeModelContent(() => {
       markKeystroke()
@@ -142,6 +143,25 @@ export function attachMonaco(m: Monaco, ed: Editor): void {
   } else if (model && !model.isDisposed()) {
     ed.setModel(model)
   }
+}
+
+/**
+ * Monaco owns the file shortcuts while it has text focus (architecture §7, spike (a) FAIL branch). The window
+ * listener in features/file/shortcuts.ts stands down in that case, so one key press → one action.
+ */
+function registerShortcuts(m: Monaco, ed: Editor): void {
+  const { KeyMod, KeyCode } = m
+  // Real Monaco always has these; partial test doubles may not. Without them there is nothing to bind.
+  if (!KeyMod || !KeyCode || typeof ed.addCommand !== 'function') return
+  ed.addCommand(KeyMod.CtrlCmd | KeyCode.KeyS, () => void fileActions.save())
+  ed.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyS, () => void fileActions.saveAs())
+  ed.addCommand(KeyMod.CtrlCmd | KeyCode.KeyO, () => void fileActions.open())
+  ed.addCommand(KeyMod.CtrlCmd | KeyCode.KeyW, () => void fileActions.close())
+}
+
+/** True when the Monaco editor has keyboard focus (it then owns the file shortcuts). */
+export function editorHasTextFocus(): boolean {
+  return editor ? editor.hasTextFocus() : false
 }
 
 export function detachMonaco(): void {
