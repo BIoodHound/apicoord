@@ -536,14 +536,61 @@
           "monaco-yaml 3.1 behaviour documented",
           "CSP confirmed or required change listed"
         ],
-        "status": "todo",
-        "attempts": 1,
+        "status": "done",
+        "attempts": 2,
         "last_issues": [],
-        "reviews": [],
+        "reviews": [
+          "projects/apicoord/reviews/T005-attempt2.md"
+        ],
         "ownership_gaps": [],
-        "checkpoint": {
-          "attempt": 1
-        }
+        "tests_written": true,
+        "test_dir": "projects/apicoord/tests/task_t005",
+        "test_contract": "File src/spikes/RESULTS.md with sections '## Spike (a)', '## Spike (b)', '## Spike (c)', each containing 'Result: PASS|FAIL' and 'Evidence: <>=40 chars>'; a '## Shortcut ownership' markdown table with exactly one row each for Open, Save, Save As, Close whose last cell is 'menu' or 'monaco', identical for all four, 'menu' iff spike (a) PASS; spike (b) section mentions 'monaco-yaml', '$dynamicRef', 'schema-invalid.yaml' and a 'Known limitations:' line; spike (c) section contains 'CSP: confirmed' or 'CSP: change required' (then '- <directive>: ...' bullets); src-tauri/tauri.conf.json app.security.csp unchanged from architecture \u00a79.3.",
+        "test_plan": [
+          {
+            "criterion": 1,
+            "coverage": "automated",
+            "test": "each spike (a), (b), (c) records PASS or FAIL with non-trivial evidence"
+          },
+          {
+            "criterion": 2,
+            "coverage": "automated",
+            "test": "Open/Save/Save As/Close each have exactly one owner, menu or monaco, the same for all four (\u00a77)"
+          },
+          {
+            "criterion": 2,
+            "coverage": "automated",
+            "test": "shortcut owner follows the spike (a) outcome rule: PASS \u2192 menu, FAIL \u2192 monaco"
+          },
+          {
+            "criterion": 3,
+            "coverage": "automated",
+            "test": "spike (b) documents monaco-yaml behaviour on 3.1 $dynamicRef against schema-invalid.yaml with known limitations"
+          },
+          {
+            "criterion": 4,
+            "coverage": "automated",
+            "test": "spike (c) states CSP confirmed, or lists each required change by directive"
+          },
+          {
+            "criterion": 4,
+            "coverage": "automated",
+            "test": "spike did not loosen the production CSP: tauri.conf.json still equals architecture \u00a79.3"
+          },
+          {
+            "criterion": 1,
+            "coverage": "manual",
+            "test": "QA confirms evidence is real on Windows/WebView2 (Ctrl+S with Monaco focus, schema-invalid.yaml squiggles, CSP console violations)"
+          }
+        ],
+        "test_count": 0,
+        "assumptions": [
+          "Spike (a) is recorded as FAIL because the positive case could not be demonstrated. \u00a77 makes menu ownership conditional on the shortcut firing, and Monaco ownership is safe whether or not it fires.",
+          "schema-invalid.yaml is not in this worktree (T0b), so equivalent inline violating documents were used for spike (b).",
+          "Spike (c) used Monaco's AMD min build and swagger-ui-bundle.js in a minimal Tauri app with the production CSP. This stands in for the Vite ESM build, whose workers are same-origin files.",
+          "Putting the spike harness sources under src/spikes/ is acceptable: tsc ignores the .mjs/.rs/.ps1 files and vitest does not collect them."
+        ],
+        "disputed_tests": []
       },
       {
         "id": "T006",
@@ -857,7 +904,7 @@
         "path": "projects/apicoord/bugs/BUG-006.md"
       }
     ],
-    "cost_usd": 26.2878,
+    "cost_usd": 29.5038,
     "cost_by_phase": {
       "building": {
         "architect-desktop": {
@@ -871,23 +918,23 @@
           }
         },
         "qa-engineer": {
-          "cost_usd": 4.2303,
-          "calls": 8,
+          "cost_usd": 5.1382,
+          "calls": 10,
           "tokens": {
-            "input": 104,
-            "output": 56062,
-            "cache_read": 2671039,
-            "cache_write": 493370
+            "input": 122,
+            "output": 64132,
+            "cache_read": 3082322,
+            "cache_write": 607735
           }
         },
         "auditor": {
-          "cost_usd": 2.3447,
-          "calls": 5,
+          "cost_usd": 2.8525,
+          "calls": 6,
           "tokens": {
-            "input": 48,
-            "output": 17823,
-            "cache_read": 840047,
-            "cache_write": 227186
+            "input": 58,
+            "output": 22661,
+            "cache_read": 1018636,
+            "cache_write": 273991
           }
         },
         "packaging-engineer": {
@@ -901,13 +948,13 @@
           }
         },
         "frontend-dev-tauri": {
-          "cost_usd": 2.1212,
-          "calls": 4,
+          "cost_usd": 3.9215,
+          "calls": 5,
           "tokens": {
-            "input": 78,
-            "output": 34407,
-            "cache_read": 1683937,
-            "cache_write": 136871
+            "input": 152,
+            "output": 66867,
+            "cache_read": 3987287,
+            "cache_write": 223088
           }
         },
         "rust-dev": {
@@ -925,10 +972,10 @@
     "summary": null,
     "design_notes": null,
     "tokens": {
-      "input": 896,
-      "output": 470244,
-      "cache_read": 15554057,
-      "cache_write": 2145625
+      "input": 998,
+      "output": 515612,
+      "cache_read": 18447279,
+      "cache_write": 2393012
     },
     "research": [
       "studio/research/INDEX.md",
